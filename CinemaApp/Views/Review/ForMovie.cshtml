@@ -1,0 +1,77 @@
+@model List<CinemaApp.Models.MovieReview>
+@{
+    var movie = (CinemaApp.Models.Movie)ViewBag.Movie;
+    double avg  = (double)ViewBag.AverageRating;
+    ViewData["Title"] = $"Avis – {movie.Name}";
+}
+
+<div class="container mt-4">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a asp-controller="Movie" asp-action="Index">Films</a></li>
+            <li class="breadcrumb-item"><a asp-controller="Movie" asp-action="Details" asp-route-id="@movie.Id">@movie.Name</a></li>
+            <li class="breadcrumb-item active">Avis</li>
+        </ol>
+    </nav>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2>🎬 Avis pour <em>@movie.Name</em></h2>
+        <a asp-action="Add" asp-route-id="@movie.Id" class="btn btn-primary">
+            ➕ Laisser un avis
+        </a>
+    </div>
+
+    @if (Model.Count == 0)
+    {
+        <div class="alert alert-info">Aucun avis pour ce film. Soyez le premier !</div>
+    }
+    else
+    {
+        <div class="alert alert-secondary">
+            Note moyenne :
+            <strong>@avg.ToString("0.0") / 5</strong>
+            &nbsp;(@Model.Count avis)
+        </div>
+
+        @foreach (var r in Model)
+        {
+            <div class="card mb-3 shadow-sm">
+                <div class="card-header d-flex justify-content-between">
+                    <span>
+                        <strong>@r.Author</strong>
+                        &nbsp;–&nbsp;
+                        @string.Concat(Enumerable.Repeat("⭐", r.Rating))
+                        @string.Concat(Enumerable.Repeat("☆", 5 - r.Rating))
+                    </span>
+                    <small class="text-muted">@r.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</small>
+                </div>
+                <div class="card-body">
+                    @if (!string.IsNullOrWhiteSpace(r.Comment))
+                    {
+                        <p class="card-text">@r.Comment</p>
+                    }
+                    @if (r.Tags.Count > 0)
+                    {
+                        <div>
+                            @foreach (var tag in r.Tags)
+                            {
+                                <span class="badge bg-info text-dark me-1">@tag</span>
+                            }
+                        </div>
+                    }
+                </div>
+                <div class="card-footer text-end">
+                    <form asp-action="Delete" method="post" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@r.Id" />
+                        <input type="hidden" name="movieId" value="@movie.Id" />
+                        <button type="submit" class="btn btn-sm btn-outline-danger"
+                                onclick="return confirm('Supprimer cet avis ?')">
+                            🗑 Supprimer
+                        </button>
+                    </form>
+                </div>
+            </div>
+        }
+    }
+</div>

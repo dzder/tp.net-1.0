@@ -1,0 +1,54 @@
+@model CinemaApp.Models.ReviewFormViewModel
+@{
+    ViewData["Title"] = $"Ajouter un avis – {Model.MovieName}";
+}
+
+<div class="container mt-4" style="max-width:640px">
+    <h2>✍️ Ajouter un avis pour <em>@Model.MovieName</em></h2>
+    <hr />
+
+    <form asp-action="Add" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="MovieId" />
+        <input type="hidden" asp-for="MovieName" />
+
+        <div class="mb-3">
+            <label asp-for="Author" class="form-label">Votre nom</label>
+            <input asp-for="Author" class="form-control" placeholder="Jean Dupont" />
+            <span asp-validation-for="Author" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Rating" class="form-label">Note (1 à 5 ⭐)</label>
+            <select asp-for="Rating" class="form-select">
+                @for (int i = 1; i <= 5; i++)
+                {
+                    <option value="@i">@i – @(i switch { 1 => "Très mauvais", 2 => "Mauvais", 3 => "Moyen", 4 => "Bon", 5 => "Excellent", _ => "" })</option>
+                }
+            </select>
+            <span asp-validation-for="Rating" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Comment" class="form-label">Commentaire <small class="text-muted">(optionnel)</small></label>
+            <textarea asp-for="Comment" class="form-control" rows="4" placeholder="Votre avis…"></textarea>
+            <span asp-validation-for="Comment" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="TagsRaw" class="form-label">
+                Étiquettes <small class="text-muted">(séparées par des virgules, optionnel)</small>
+            </label>
+            <input asp-for="TagsRaw" class="form-control" placeholder="bien joué, bande originale, trop long" />
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-success">Publier l'avis</button>
+            <a asp-action="ForMovie" asp-route-id="@Model.MovieId" class="btn btn-secondary">Annuler</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

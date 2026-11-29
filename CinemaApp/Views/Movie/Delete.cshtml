@@ -1,0 +1,26 @@
+@model CinemaApp.Models.Movie
+
+@{
+    ViewData["Title"] = "Supprimer un film";
+}
+
+<h1>Supprimer un film</h1>
+
+<h3>Voulez-vous vraiment supprimer ce film ?</h3>
+
+<div>
+    <dl class="row">
+        <dt class="col-sm-2">Id</dt>
+        <dd class="col-sm-10">@Model.Id</dd>
+        <dt class="col-sm-2">Name</dt>
+        <dd class="col-sm-10">@Model.Name</dd>
+        <dt class="col-sm-2">Genre</dt>
+        <dd class="col-sm-10">@Model.Genre?.Name</dd>
+    </dl>
+
+    <form asp-action="Delete">
+        <input type="hidden" asp-for="Id" />
+        <button type="submit" class="btn btn-danger">Supprimer</button>
+        <a asp-action="Index" class="btn btn-secondary">Annuler</a>
+    </form>
+</div>

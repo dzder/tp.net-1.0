@@ -1,0 +1,25 @@
+@model CinemaApp.Models.Movie
+
+@{
+    ViewData["Title"] = "Détails du film";
+}
+
+<h1>Détails du film</h1>
+
+<div>
+    <dl class="row">
+        <dt class="col-sm-2">Id</dt>
+        <dd class="col-sm-10">@Model.Id</dd>
+        <dt class="col-sm-2">Name</dt>
+        <dd class="col-sm-10">@Model.Name</dd>
+        <dt class="col-sm-2">Genre</dt>
+        <dd class="col-sm-10">@Model.Genre?.Name</dd>
+    </dl>
+</div>
+<div class="mt-3">
+    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary">Modifier</a>
+    <a asp-action="Index" class="btn btn-secondary">Retour à la liste</a>
+    <a asp-controller="Review" asp-action="ForMovie" asp-route-id="@Model.Id" class="btn btn-info">
+        💬 Voir les avis
+    </a>
+</div>
