@@ -1,42 +1,34 @@
-using CinemaApp.Data;
 using CinemaApp.Models;
+using CinemaApp.Repositories;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
 
 namespace CinemaApp.Controllers;
 
 public class CustomerController : Controller
 {
-    private readonly RentalDbContext _db;
+    private readonly IRentalUnitOfWork _uow;
 
-    public CustomerController(RentalDbContext db)
+    public CustomerController(IRentalUnitOfWork uow)
     {
-        _db = db;
+        _uow = uow;
     }
 
     public async Task<IActionResult> Index()
     {
-        var query = _db.Customers
-            .AsNoTracking()
-            .Include(c => c.MembershipType)
-            .OrderBy(c => c.Name);
-
-        Console.WriteLine(query.ToQueryString());
-
-        var customers = await query.ToListAsync();
+        var customers = await _uow.Customers.GetAllWithMembershipAsync();
         return View(customers);
     }
 
-    public IActionResult Create()
+    public async Task<IActionResult> Create()
     {
-        LoadMemberships();
+        await LoadMembershipsAsync();
         return View();
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult Create(Customer c)
+    public async Task<IActionResult> Create(Customer c)
     {
         if (!ModelState.IsValid)
         {
@@ -44,19 +36,20 @@ public class CustomerController : Controller
                 .SelectMany(v => v.Errors)
                 .Select(e => e.ErrorMessage)
                 .ToList();
-            LoadMemberships();
+            await LoadMembershipsAsync();
             return View(c);
         }
 
-        _db.Customers.Add(c);
-        _db.SaveChanges();
+        await _uow.Customers.AddAsync(c);
+        await _uow.CompleteAsync();
         return RedirectToAction(nameof(Index));
     }
 
-    private void LoadMemberships()
+    private async Task LoadMembershipsAsync()
     {
-        ViewBag.Memberships = _db.MembershipTypes
-            .AsNoTracking()
+        var memberships = await _uow.MembershipTypes.GetAllAsync();
+        ViewBag.Memberships = memberships
+            .OrderBy(m => m.Id)
             .Select(m => new SelectListItem { Text = m.Name, Value = m.Id.ToString() })
             .ToList();
     }

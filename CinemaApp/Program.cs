@@ -1,4 +1,5 @@
 using CinemaApp.Data;
+using CinemaApp.Repositories;
 using CinemaApp.Services;
 using Microsoft.EntityFrameworkCore;
 
@@ -17,11 +18,23 @@ builder.Services.AddDbContext<RentalDbContext>(options =>
 builder.Services.AddScoped<RentalService>();
 
 // ── MongoDB (avis clients) ───────────────────────────────────────────────────
-// Configure les options MongoDB depuis appsettings.json (section "MongoDB").
+// MongoDB ne stocke QUE les avis ; clients et locations sont dans RentalDbContext (SQL Server).
 // ReviewService est Singleton : IMongoClient est thread-safe et doit être réutilisé.
 builder.Services.Configure<MongoDbSettings>(
     builder.Configuration.GetSection("MongoDB"));
+builder.Services.AddSingleton<IReviewRepository, ReviewRepository>();
 builder.Services.AddSingleton<ReviewService>();
+
+// ── Repositories / Unit of Work (un jeu par DbContext, cf. Q1/Q2) ─────────────
+// Scoped : ils dépendent d'un DbContext scoped (un Singleton provoquerait une captive dependency).
+// Catalogue (ApplicationDbContext)
+builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
+builder.Services.AddScoped<IMovieRepository, MovieRepository>();
+builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+// Location (RentalDbContext)
+builder.Services.AddScoped(typeof(IRentalRepository<>), typeof(RentalRepository<>));
+builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
+builder.Services.AddScoped<IRentalUnitOfWork, RentalUnitOfWork>();
 
 var app = builder.Build();
 
