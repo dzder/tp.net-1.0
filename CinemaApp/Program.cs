@@ -14,6 +14,7 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 builder.Services.AddDbContext<RentalDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection2")));
+builder.Services.AddScoped<RentalService>();
 
 // ── MongoDB (avis clients) ───────────────────────────────────────────────────
 // Configure les options MongoDB depuis appsettings.json (section "MongoDB").

@@ -1,5 +1,6 @@
 using CinemaApp.Data;
 using CinemaApp.Models;
+using CinemaApp.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
@@ -9,8 +10,21 @@ namespace CinemaApp.Controllers;
 public class MovieController : Controller
 {
     private readonly ApplicationDbContext _db;
+    private readonly RentalDbContext _rentalDb;
+    private readonly RentalService _rentalService;
+    private readonly ReviewService _reviewService;
 
-    public MovieController(ApplicationDbContext db) => _db = db;
+    public MovieController(
+        ApplicationDbContext db,
+        RentalDbContext rentalDb,
+        RentalService rentalService,
+        ReviewService reviewService)
+    {
+        _db = db;
+        _rentalDb = rentalDb;
+        _rentalService = rentalService;
+        _reviewService = reviewService;
+    }
 
     private async Task PopulateGenresDropDownAsync(int? selectedGenreId = null)
     {
@@ -67,7 +81,36 @@ public class MovieController : Controller
             .FirstOrDefaultAsync(m => m.Id == id);
 
         if (movie is null) return NotFound();
-        return View(movie);
+
+        var reviews = await _reviewService.GetByMovieAsync(id);
+        var avgRating = await _reviewService.GetAverageRatingAsync(id);
+        var customers = await _rentalDb.Customers
+            .AsNoTracking()
+            .OrderBy(c => c.Name)
+            .Select(c => new SelectListItem { Text = c.Name, Value = c.Id.ToString() })
+            .ToListAsync();
+
+        var vm = new MovieDetailsViewModel
+        {
+            Movie = movie,
+            Reviews = reviews,
+            AverageRating = avgRating,
+            Customers = customers
+        };
+
+        return View(vm);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Rent(int movieId, int customerId)
+    {
+        var (success, errorMessage) = await _rentalService.RentMovieAsync(movieId, customerId);
+        if (!success)
+        {
+            TempData["RentalError"] = errorMessage;
+        }
+        return RedirectToAction(nameof(Details), new { id = movieId });
     }
 
     public async Task<IActionResult> Create()

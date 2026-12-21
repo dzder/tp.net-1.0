@@ -1,0 +1,33 @@
+@model IEnumerable<CinemaApp.Models.Customer>
+
+@{
+    ViewData["Title"] = "Clients";
+}
+
+<h1>Clients</h1>
+
+<p>
+    <a asp-action="Create" class="btn btn-primary">Ajouter un client</a>
+</p>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>Nom</th>
+            <th>Email</th>
+            <th>Type d'abonnement</th>
+            <th>Remise</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var c in Model)
+        {
+            <tr>
+                <td>@c.Name</td>
+                <td>@c.Email</td>
+                <td>@c.MembershipType?.Name</td>
+                <td>@(c.MembershipType?.DiscountPercent ?? 0) %</td>
+            </tr>
+        }
+    </tbody>
+</table>

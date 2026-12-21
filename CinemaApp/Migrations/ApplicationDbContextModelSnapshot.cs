@@ -78,6 +78,29 @@ namespace CinemaApp.Migrations
                     b.HasIndex("GenreId");
 
                     b.ToTable("Movies");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            GenreId = 1,
+                            IsAvailable = true,
+                            Name = "Inception"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            GenreId = 1,
+                            IsAvailable = true,
+                            Name = "Gladiator"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            GenreId = 2,
+                            IsAvailable = true,
+                            Name = "Interstellar"
+                        });
                 });
 
             modelBuilder.Entity("CinemaApp.Models.Movie", b =>

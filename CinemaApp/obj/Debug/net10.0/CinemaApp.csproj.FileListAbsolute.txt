@@ -323,3 +323,4 @@ C:\Users\USER\Documents\02_Cours_et_TP\tp.net 1.0\CinemaApp\bin\Debug\net10.0\Sh
 C:\Users\USER\Documents\02_Cours_et_TP\tp.net 1.0\CinemaApp\bin\Debug\net10.0\Snappier.dll
 C:\Users\USER\Documents\02_Cours_et_TP\tp.net 1.0\CinemaApp\bin\Debug\net10.0\ZstdSharp.dll
 C:\Users\USER\Documents\02_Cours_et_TP\tp.net 1.0\CinemaApp\obj\Debug\net10.0\compressed\bri345k651-{0}-dgmpko5m3z-dgmpko5m3z.gz
+C:\Users\USER\Documents\02_Cours_et_TP\tp.net 1.0\CinemaApp\obj\Debug\net10.0\CinemaApp.sourcelink.json

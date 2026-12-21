@@ -17,5 +17,10 @@ public class ApplicationDbContext : DbContext
             new Genre { Id = 1, Name = "Action" },
             new Genre { Id = 2, Name = "Drame" },
             new Genre { Id = 3, Name = "Comédie" });
+
+        modelBuilder.Entity<Movie>().HasData(
+            new Movie { Id = 1, Name = "Inception", GenreId = 1, IsAvailable = true },
+            new Movie { Id = 2, Name = "Gladiator", GenreId = 1, IsAvailable = true },
+            new Movie { Id = 3, Name = "Interstellar", GenreId = 2, IsAvailable = true });
     }
 }
