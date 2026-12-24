@@ -76,3 +76,13 @@ C'est un service à durée de vie courte retenu par un service à durée de vie 
 ---
 
 
+
+## Q6. Où placer Identity ?
+
+Dans un contexte dédié, `AppIdentityDbContext : IdentityDbContext<ApplicationUser>`, avec sa propre base `CinemaIdentityDb`.
+
+- **Séparation des responsabilités :** les comptes et les rôles ne relèvent ni du catalogue ni des locations. Les ajouter à `ApplicationDbContext` ou à `RentalDbContext` y mélangerait les tables `AspNet*` et les tables métier.
+- **Indépendance :** Identity a ses propres migrations. On peut le faire évoluer, le sauvegarder ou restreindre l'accès à ses données sensibles (e-mails, hachages de mots de passe) sans toucher aux autres bases.
+- **Inconvénient :** il n'y a ni clé étrangère, ni jointure, ni transaction simple entre `ApplicationUser` et `Customer`. `ApplicationUser.CustomerId` est donc une simple référence logique, dont l'application doit garantir la cohérence (voir Q8).
+
+**Alternative :** mettre Identity dans `RentalDbContext` permettrait une vraie clé étrangère vers `Customer` et une seule transaction à l'inscription, mais couplerait l'authentification au métier.

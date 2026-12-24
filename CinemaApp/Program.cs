@@ -1,6 +1,8 @@
 using CinemaApp.Data;
+using CinemaApp.Models;
 using CinemaApp.Repositories;
 using CinemaApp.Services;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -15,6 +17,14 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 builder.Services.AddDbContext<RentalDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection2")));
+
+// ── Identity (comptes et rôles, contexte dédié, cf. Q6) ──────────────────────
+builder.Services.AddDbContext<AppIdentityDbContext>(options =>
+    options.UseSqlServer(
+        builder.Configuration.GetConnectionString("IdentityConnection")));
+builder.Services.AddDefaultIdentity<ApplicationUser>()
+    .AddRoles<IdentityRole>()
+    .AddEntityFrameworkStores<AppIdentityDbContext>();
 
 // ── MongoDB (avis clients) ───────────────────────────────────────────────────
 // MongoDB ne stocke QUE les avis ; clients et locations sont dans RentalDbContext (SQL Server).
