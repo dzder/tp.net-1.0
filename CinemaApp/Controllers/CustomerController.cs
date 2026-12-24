@@ -1,5 +1,5 @@
 using CinemaApp.Models;
-using CinemaApp.Repositories;
+using CinemaApp.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
@@ -7,16 +7,16 @@ namespace CinemaApp.Controllers;
 
 public class CustomerController : Controller
 {
-    private readonly IRentalUnitOfWork _uow;
+    private readonly ICustomerService _customerService;
 
-    public CustomerController(IRentalUnitOfWork uow)
+    public CustomerController(ICustomerService customerService)
     {
-        _uow = uow;
+        _customerService = customerService;
     }
 
     public async Task<IActionResult> Index()
     {
-        var customers = await _uow.Customers.GetAllWithMembershipAsync();
+        var customers = await _customerService.GetAllWithMembershipAsync();
         return View(customers);
     }
 
@@ -40,16 +40,14 @@ public class CustomerController : Controller
             return View(c);
         }
 
-        await _uow.Customers.AddAsync(c);
-        await _uow.CompleteAsync();
+        await _customerService.CreateAsync(c);
         return RedirectToAction(nameof(Index));
     }
 
     private async Task LoadMembershipsAsync()
     {
-        var memberships = await _uow.MembershipTypes.GetAllAsync();
+        var memberships = await _customerService.GetMembershipTypesAsync();
         ViewBag.Memberships = memberships
-            .OrderBy(m => m.Id)
             .Select(m => new SelectListItem { Text = m.Name, Value = m.Id.ToString() })
             .ToList();
     }

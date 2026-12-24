@@ -15,7 +15,6 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 builder.Services.AddDbContext<RentalDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection2")));
-builder.Services.AddScoped<RentalService>();
 
 // ── MongoDB (avis clients) ───────────────────────────────────────────────────
 // MongoDB ne stocke QUE les avis ; clients et locations sont dans RentalDbContext (SQL Server).
@@ -28,13 +27,19 @@ builder.Services.AddSingleton<ReviewService>();
 // ── Repositories / Unit of Work (un jeu par DbContext, cf. Q1/Q2) ─────────────
 // Scoped : ils dépendent d'un DbContext scoped (un Singleton provoquerait une captive dependency).
 // Catalogue (ApplicationDbContext)
-builder.Services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
+builder.Services.AddScoped(typeof(IApplicationRepository<>), typeof(ApplicationRepository<>));
 builder.Services.AddScoped<IMovieRepository, MovieRepository>();
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
 // Location (RentalDbContext)
 builder.Services.AddScoped(typeof(IRentalRepository<>), typeof(RentalRepository<>));
 builder.Services.AddScoped<ICustomerRepository, CustomerRepository>();
 builder.Services.AddScoped<IRentalUnitOfWork, RentalUnitOfWork>();
+
+// ── Services métier (Controller → Service → Repository → DbContext) ───────────
+builder.Services.AddScoped<IMovieService, MovieService>();
+builder.Services.AddScoped<IGenreService, GenreService>();
+builder.Services.AddScoped<ICustomerService, CustomerService>();
+builder.Services.AddScoped<IRentalService, RentalService>();
 
 var app = builder.Build();
 

@@ -1,8 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace CinemaApp.Models;
+namespace CinemaApp.ViewModels;
 
-/// <summary>ViewModel du formulaire d'ajout d'un avis.</summary>
 public class ReviewFormViewModel
 {
     public int MovieId { get; set; }
@@ -18,6 +17,5 @@ public class ReviewFormViewModel
     [StringLength(2000)]
     public string? Comment { get; set; }
 
-    /// <summary>Tags séparés par des virgules dans le formulaire.</summary>
     public string? TagsRaw { get; set; }
 }

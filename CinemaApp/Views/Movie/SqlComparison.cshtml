@@ -1,0 +1,36 @@
+@model QuerySqlComparisonVm
+
+@{
+    ViewData["Title"] = "SQL de la requête n°4";
+}
+
+<h1>Films disponibles d'un genre : SQL généré</h1>
+
+<form asp-action="SqlComparison" method="get" class="row g-2 align-items-end mb-4">
+    <div class="col-auto">
+        <label for="genreId" class="form-label">Genre</label>
+        <select id="genreId" name="genreId" class="form-select" asp-items="ViewBag.Genres"></select>
+    </div>
+    <div class="col-auto">
+        <label for="page" class="form-label">Page</label>
+        <input id="page" name="page" type="number" min="1" class="form-control" value="@ViewData["CurrentPage"]" />
+    </div>
+    <div class="col-auto">
+        <label for="pageSize" class="form-label">Taille de page</label>
+        <input id="pageSize" name="pageSize" type="number" min="1" max="50" class="form-control" value="@ViewData["PageSize"]" />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary">Comparer</button>
+    </div>
+</form>
+
+<h2 class="h4">Skip/Take avant ToListAsync()</h2>
+<p>Pagination faite par SQL Server (OFFSET … FETCH). Films chargés : <strong>@Model.DeferredRowsLoaded</strong></p>
+<pre class="border rounded bg-light p-3"><code>@Model.DeferredSql</code></pre>
+
+<h2 class="h4">ToListAsync() trop tôt</h2>
+<p>
+    Aucune pagination dans le SQL, Skip/Take sont exécutés en mémoire.
+    Films chargés : <strong>@Model.EarlyToListRowsLoaded</strong>, pour @Model.RowsDisplayed affiché(s)
+</p>
+<pre class="border rounded bg-light p-3"><code>@Model.EarlyToListSql</code></pre>

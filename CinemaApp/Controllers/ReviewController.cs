@@ -1,34 +1,29 @@
-using CinemaApp.Data;
 using CinemaApp.Models;
 using CinemaApp.Services;
+using CinemaApp.ViewModels;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace CinemaApp.Controllers;
 
 /// <summary>
 /// Gère les avis clients stockés dans MongoDB.
-/// Le catalogue (Movie) reste dans SQL Server via ApplicationDbContext.
+/// Le catalogue (Movie) reste dans SQL Server, lu via IMovieService.
 /// </summary>
 public class ReviewController : Controller
 {
     private readonly ReviewService _reviewService;
-    private readonly ApplicationDbContext _db;
+    private readonly IMovieService _movieService;
 
-    public ReviewController(ReviewService reviewService, ApplicationDbContext db)
+    public ReviewController(ReviewService reviewService, IMovieService movieService)
     {
         _reviewService = reviewService;
-        _db = db;
+        _movieService = movieService;
     }
 
     // GET /Review/ForMovie/5
     public async Task<IActionResult> ForMovie(int id)
     {
-        var movie = await _db.Movies
-            .AsNoTracking()
-            .Include(m => m.Genre)
-            .FirstOrDefaultAsync(m => m.Id == id);
-
+        var movie = await _movieService.GetByIdAsync(id);
         if (movie is null) return NotFound();
 
         var reviews = await _reviewService.GetByMovieAsync(id);
@@ -42,7 +37,7 @@ public class ReviewController : Controller
     // GET /Review/Add/5
     public async Task<IActionResult> Add(int id)
     {
-        var movie = await _db.Movies.AsNoTracking().FirstOrDefaultAsync(m => m.Id == id);
+        var movie = await _movieService.GetByIdAsync(id);
         if (movie is null) return NotFound();
 
         return View(new ReviewFormViewModel

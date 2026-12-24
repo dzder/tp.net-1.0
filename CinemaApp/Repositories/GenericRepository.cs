@@ -1,20 +1,20 @@
 using System.Linq.Expressions;
-using CinemaApp.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace CinemaApp.Repositories;
 
-public class GenericRepository<T> : IGenericRepository<T>
+
+public abstract class GenericRepository<T> : IGenericRepository<T>
     where T : class
 {
-    protected readonly ApplicationDbContext _context;
     protected readonly DbSet<T> _dbSet;
 
-    public GenericRepository(ApplicationDbContext context)
+    protected GenericRepository(DbContext context)
     {
-        _context = context;
         _dbSet = context.Set<T>();
     }
+
+    public IQueryable<T> Query() => _dbSet.AsNoTracking();
 
     public async Task<IReadOnlyList<T>> GetAllAsync()
         => await _dbSet.AsNoTracking().ToListAsync();

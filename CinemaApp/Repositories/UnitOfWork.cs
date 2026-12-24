@@ -4,6 +4,7 @@ namespace CinemaApp.Repositories;
 
 public class UnitOfWork : IUnitOfWork
 {
+    // Le contexte est créé et libéré par le conteneur DI (scoped) : on ne le dispose pas ici.
     private readonly ApplicationDbContext _context;
     private readonly Dictionary<Type, object> _repositories = new();
 
@@ -15,18 +16,16 @@ public class UnitOfWork : IUnitOfWork
         Movies = movies;
     }
 
-    public IGenericRepository<T> Repository<T>() where T : class
+    public IApplicationRepository<T> Repository<T>() where T : class
     {
         var type = typeof(T);
         if (!_repositories.TryGetValue(type, out var repo))
         {
-            repo = new GenericRepository<T>(_context);
+            repo = new ApplicationRepository<T>(_context);
             _repositories[type] = repo;
         }
-        return (IGenericRepository<T>)repo;
+        return (IApplicationRepository<T>)repo;
     }
 
     public Task<int> CompleteAsync() => _context.SaveChangesAsync();
-
-    public void Dispose() => _context.Dispose();
 }

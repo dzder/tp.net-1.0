@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CinemaApp.Repositories;
 
-public class MovieRepository : GenericRepository<Movie>, IMovieRepository
+public class MovieRepository : ApplicationRepository<Movie>, IMovieRepository
 {
     public MovieRepository(ApplicationDbContext context) : base(context) { }
 

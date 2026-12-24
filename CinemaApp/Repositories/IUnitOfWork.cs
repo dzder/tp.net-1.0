@@ -1,8 +1,8 @@
 namespace CinemaApp.Repositories;
 
-public interface IUnitOfWork : IDisposable
+public interface IUnitOfWork
 {
     IMovieRepository Movies { get; }
-    IGenericRepository<T> Repository<T>() where T : class;
+    IApplicationRepository<T> Repository<T>() where T : class;
     Task<int> CompleteAsync();
 }
