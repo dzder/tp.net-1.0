@@ -1,6 +1,8 @@
+using CinemaApp.Data;
 using CinemaApp.Models;
 using CinemaApp.Services;
 using CinemaApp.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 
@@ -34,6 +36,7 @@ public class MovieController : Controller
         ViewBag.Genres = new SelectList(genres, nameof(Genre.Id), nameof(Genre.Name), selectedGenreId);
     }
 
+    [AllowAnonymous]
     public async Task<IActionResult> Index(string? sortOrder, int page = 1, int pageSize = 5)
     {
         var result = await _movieService.GetPagedAsync(sortOrder, page, pageSize);
@@ -57,12 +60,16 @@ public class MovieController : Controller
         return View(await _movieService.CompareAvailableByGenreSqlAsync(genreId, page, pageSize));
     }
 
+    [AllowAnonymous]
     public async Task<IActionResult> Details(int id)
     {
         var movie = await _movieService.GetByIdAsync(id);
         if (movie is null) return NotFound();
 
-        var customers = await _customerService.GetAllWithMembershipAsync();
+        // Seul l'administrateur choisit un client : la liste n'est chargée que pour lui.
+        var customers = User.IsInRole(IdentitySeeder.AdminRole)
+            ? await _customerService.GetAllWithMembershipAsync()
+            : new List<Customer>();
 
         var vm = new MovieDetailsViewModel
         {
@@ -77,6 +84,8 @@ public class MovieController : Controller
         return View(vm);
     }
 
+    // Location par l'administrateur au nom d'un client.
+    [RoleAuthorize(IdentitySeeder.AdminRole)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Rent(int movieId, int customerId)
@@ -89,12 +98,14 @@ public class MovieController : Controller
         return RedirectToAction(nameof(Details), new { id = movieId });
     }
 
+    [RoleAuthorize(IdentitySeeder.AdminRole)]
     public async Task<IActionResult> Create()
     {
         await PopulateGenresDropDownAsync();
         return View();
     }
 
+    [RoleAuthorize(IdentitySeeder.AdminRole)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create([Bind("Name,GenreId")] Movie movie)
@@ -109,6 +120,7 @@ public class MovieController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    [RoleAuthorize(IdentitySeeder.AdminRole)]
     public async Task<IActionResult> Edit(int id)
     {
         var movie = await _movieService.GetByIdAsync(id);
@@ -118,6 +130,7 @@ public class MovieController : Controller
         return View(movie);
     }
 
+    [RoleAuthorize(IdentitySeeder.AdminRole)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, [Bind("Id,Name,GenreId")] Movie movie)
@@ -137,6 +150,7 @@ public class MovieController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    [RoleAuthorize(IdentitySeeder.AdminRole)]
     public async Task<IActionResult> Delete(int id)
     {
         var movie = await _movieService.GetByIdAsync(id);
@@ -144,6 +158,7 @@ public class MovieController : Controller
         return View(movie);
     }
 
+    [RoleAuthorize(IdentitySeeder.AdminRole)]
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)

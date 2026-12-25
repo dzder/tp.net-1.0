@@ -7,8 +7,14 @@
     <p class="lead">Gestion du catalogue de films, des clients et des locations.</p>
     <div class="d-flex justify-content-center gap-3 mt-4">
         <a asp-controller="Movie" asp-action="Index" class="btn btn-primary btn-lg">Films</a>
-        <a asp-controller="Movie" asp-action="Create" class="btn btn-outline-primary btn-lg">Ajouter un film</a>
-        <a asp-controller="Customer" asp-action="Index" class="btn btn-secondary btn-lg">Clients</a>
+        @if (User.IsInRole(IdentitySeeder.AdminRole))
+        {
+            <a asp-controller="Movie" asp-action="Create" class="btn btn-outline-primary btn-lg">Ajouter un film</a>
+        }
+        @if (User.IsInRole(IdentitySeeder.AdminRole))
+        {
+            <a asp-controller="Customer" asp-action="Index" class="btn btn-secondary btn-lg">Clients</a>
+        }
         <a asp-controller="Genre" asp-action="Index" class="btn btn-outline-secondary btn-lg">Genres</a>
     </div>
 </div>

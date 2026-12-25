@@ -1,3 +1,4 @@
+using CinemaApp.Data;
 using CinemaApp.Models;
 using CinemaApp.Services;
 using CinemaApp.ViewModels;
@@ -5,10 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace CinemaApp.Controllers;
 
-/// <summary>
-/// Gère les avis clients stockés dans MongoDB.
-/// Le catalogue (Movie) reste dans SQL Server, lu via IMovieService.
-/// </summary>
+
 public class ReviewController : Controller
 {
     private readonly ReviewService _reviewService;
@@ -19,7 +17,7 @@ public class ReviewController : Controller
         _reviewService = reviewService;
         _movieService = movieService;
     }
-
+    [RoleAuthorize(IdentitySeeder.CustomerRole, IdentitySeeder.AdminRole)]
     // GET /Review/ForMovie/5
     public async Task<IActionResult> ForMovie(int id)
     {
@@ -33,7 +31,7 @@ public class ReviewController : Controller
         ViewBag.AverageRating = avg;
         return View(reviews);
     }
-
+    [RoleAuthorize(IdentitySeeder.CustomerRole, IdentitySeeder.AdminRole)]
     // GET /Review/Add/5
     public async Task<IActionResult> Add(int id)
     {
@@ -48,6 +46,7 @@ public class ReviewController : Controller
     }
 
     // POST /Review/Add
+    [RoleAuthorize(IdentitySeeder.CustomerRole, IdentitySeeder.AdminRole)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Add(ReviewFormViewModel vm)
@@ -71,6 +70,7 @@ public class ReviewController : Controller
     }
 
     // POST /Review/Delete
+    [RoleAuthorize(IdentitySeeder.CustomerRole, IdentitySeeder.AdminRole)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Delete(string id, int movieId)

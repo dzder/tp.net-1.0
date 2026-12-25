@@ -168,6 +168,20 @@ dotnet run
 
 **Rôle `Customer` :** `AccountController.Register` l'attribue à chaque nouvel inscrit avec `AddToRoleAsync`, avant de le connecter, pour que le cookie contienne déjà le rôle.
 
+## Q9. Non connecté ou connecté sans le bon rôle
+
+Réponses observées sur `GET /Genre/Create`, réservée au rôle `Admin` :
+
+| | Non connecté | Connecté avec le rôle `Customer` |
+|---|---|---|
+| **Mécanisme ASP.NET Core** | *Challenge* | *Forbid* |
+| **Code HTTP** | `302 Found` | `302 Found` |
+| **`Location`** | `/Account/Login?ReturnUrl=%2FGenre%2FCreate` | `/Account/AccessDenied?ReturnUrl=%2FGenre%2FCreate` |
+| **Page finale** | Connexion (`200`) | « Accès refusé » (`200`) |
+| **Même requête en AJAX** | `401 Unauthorized` | `403 Forbidden` |
+
+L'authentification par cookie remplace les codes 401 et 403 par une redirection 302 vers une page lisible, sauf pour les requêtes AJAX. Un visiteur non connecté est envoyé vers la connexion, car s'identifier peut suffire ; un utilisateur sans le bon rôle voit un refus, car se reconnecter avec le même compte ne changerait rien.
+
 ## Ce qui n'a pas marché et comment je l'ai résolu
 
 ### `PendingModelChangesWarning` après le passage à `AddIdentity`
