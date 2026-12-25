@@ -1,0 +1,25 @@
+@using Microsoft.AspNetCore.Identity
+@inject SignInManager<ApplicationUser> SignInManager
+
+<ul class="navbar-nav">
+@if (SignInManager.IsSignedIn(User))
+{
+    <li class="nav-item">
+        <span class="navbar-text">Bonjour @User.Identity?.Name</span>
+    </li>
+    <li class="nav-item">
+        <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+            <button id="logout" type="submit" class="nav-link btn btn-link text-dark border-0">Déconnexion</button>
+        </form>
+    </li>
+}
+else
+{
+    <li class="nav-item">
+        <a class="nav-link text-dark" id="register" asp-area="" asp-controller="Account" asp-action="Register">Inscription</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link text-dark" id="login" asp-area="" asp-controller="Account" asp-action="Login">Connexion</a>
+    </li>
+}
+</ul>

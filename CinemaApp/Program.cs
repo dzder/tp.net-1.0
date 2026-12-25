@@ -22,9 +22,22 @@ builder.Services.AddDbContext<RentalDbContext>(options =>
 builder.Services.AddDbContext<AppIdentityDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("IdentityConnection")));
-builder.Services.AddDefaultIdentity<ApplicationUser>()
-    .AddRoles<IdentityRole>()
-    .AddEntityFrameworkStores<AppIdentityDbContext>();
+// AddIdentity et non AddDefaultIdentity : les pages sont dans AccountController, sans l'UI Razor par défaut.
+builder.Services.AddIdentity<ApplicationUser, IdentityRole>(o =>
+    {
+        o.SignIn.RequireConfirmedAccount = false;
+        o.Stores.MaxLengthForKeys = 128; // valeur d'AddDefaultIdentity, utilisée par la migration InitialIdentity
+    })
+    .AddEntityFrameworkStores<AppIdentityDbContext>()
+    .AddDefaultTokenProviders();
+// Politique de mot de passe
+builder.Services.Configure<IdentityOptions>(options =>
+{
+    options.Password.RequiredLength = 8;
+    options.Password.RequireDigit = true;
+    options.Password.RequireUppercase = true;
+});
+builder.Services.AddRazorPages();
 
 // ── MongoDB (avis clients) ───────────────────────────────────────────────────
 // MongoDB ne stocke QUE les avis ; clients et locations sont dans RentalDbContext (SQL Server).
@@ -64,6 +77,7 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseRouting();
 
+app.UseAuthentication(); // avant UseAuthorization (cf. Q7)
 app.UseAuthorization();
 
 app.MapStaticAssets();
@@ -71,6 +85,8 @@ app.MapStaticAssets();
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
+    .WithStaticAssets();
+app.MapRazorPages()
     .WithStaticAssets();
 
 
