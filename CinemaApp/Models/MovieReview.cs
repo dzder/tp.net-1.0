@@ -3,18 +3,13 @@ using MongoDB.Bson.Serialization.Attributes;
 
 namespace CinemaApp.Models;
 
-/// <summary>
-/// Avis client stocké dans MongoDB.
-/// Structure flexible : note, commentaire, et étiquettes optionnelles.
-/// Le champ MovieId fait le lien avec le catalogue SQL Server.
-/// </summary>
+
 public class MovieReview
 {
     [BsonId]
     [BsonRepresentation(BsonType.ObjectId)]
     public string? Id { get; set; }
 
-    /// <summary>Clé étrangère vers Movie.Id dans SQL Server.</summary>
     [BsonElement("movieId")]
     public int MovieId { get; set; }
 

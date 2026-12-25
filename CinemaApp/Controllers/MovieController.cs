@@ -1,81 +1,83 @@
 using CinemaApp.Data;
 using CinemaApp.Models;
+using CinemaApp.Services;
+using CinemaApp.ViewModels;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.EntityFrameworkCore;
 
 namespace CinemaApp.Controllers;
 
 public class MovieController : Controller
 {
-    private readonly ApplicationDbContext _db;
+    private readonly IMovieService _movieService;
+    private readonly IGenreService _genreService;
+    private readonly ReviewService _reviewService;
 
-    public MovieController(ApplicationDbContext db) => _db = db;
+    public MovieController(
+        IMovieService movieService,
+        IGenreService genreService,
+        ReviewService reviewService)
+    {
+        _movieService = movieService;
+        _genreService = genreService;
+        _reviewService = reviewService;
+    }
 
     private async Task PopulateGenresDropDownAsync(int? selectedGenreId = null)
     {
-        var genres = await _db.Genres
-            .AsNoTracking()
-            .OrderBy(g => g.Name)
-            .ToListAsync();
-
+        var genres = await _genreService.GetAllAsync();
         ViewBag.Genres = new SelectList(genres, nameof(Genre.Id), nameof(Genre.Name), selectedGenreId);
     }
 
+    [AllowAnonymous]
     public async Task<IActionResult> Index(string? sortOrder, int page = 1, int pageSize = 5)
     {
-        page = Math.Max(1, page);
-        pageSize = Math.Clamp(pageSize, 1, 50);
+        var result = await _movieService.GetPagedAsync(sortOrder, page, pageSize);
 
         ViewData["CurrentSort"] = sortOrder;
         ViewData["NameSortParam"] = string.IsNullOrEmpty(sortOrder) ? "name_desc" : "";
         ViewData["GenreSortParam"] = sortOrder == "genre" ? "genre_desc" : "genre";
+        ViewData["CurrentPage"] = result.Page;
+        ViewData["TotalPages"] = Math.Max(1, result.TotalPages);
+        ViewData["PageSize"] = result.PageSize;
 
-        IQueryable<Movie> query = _db.Movies
-            .AsNoTracking()
-            .Include(m => m.Genre);
-
-        query = sortOrder switch
-        {
-            "name_desc" => query.OrderByDescending(m => m.Name),
-            "genre" => query.OrderBy(m => m.Genre != null ? m.Genre.Name : string.Empty).ThenBy(m => m.Name),
-            "genre_desc" => query.OrderByDescending(m => m.Genre != null ? m.Genre.Name : string.Empty).ThenBy(m => m.Name),
-            _ => query.OrderBy(m => m.Name),
-        };
-
-        var totalCount = await query.CountAsync();
-        var totalPages = Math.Max(1, (int)Math.Ceiling(totalCount / (double)pageSize));
-        page = Math.Min(page, totalPages);
-
-        var movies = await query
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
-            .ToListAsync();
-
-        ViewData["CurrentPage"] = page;
-        ViewData["TotalPages"] = totalPages;
-        ViewData["PageSize"] = pageSize;
-
-        return View(movies);
+        return View(result.Items);
     }
 
+    // GET /Movie/SqlComparison?genreId=1&page=1&pageSize=1
+    public async Task<IActionResult> SqlComparison(int genreId = 1, int page = 1, int pageSize = 1)
+    {
+        await PopulateGenresDropDownAsync(genreId);
+        ViewData["CurrentPage"] = page;
+        ViewData["PageSize"] = pageSize;
+        return View(await _movieService.CompareAvailableByGenreSqlAsync(genreId, page, pageSize));
+    }
+
+    [AllowAnonymous]
     public async Task<IActionResult> Details(int id)
     {
-        var movie = await _db.Movies
-            .AsNoTracking()
-            .Include(m => m.Genre)
-            .FirstOrDefaultAsync(m => m.Id == id);
-
+        var movie = await _movieService.GetByIdAsync(id);
         if (movie is null) return NotFound();
-        return View(movie);
+
+        var vm = new MovieDetailsViewModel
+        {
+            Movie = movie,
+            Reviews = await _reviewService.GetByMovieAsync(id),
+            AverageRating = await _reviewService.GetAverageRatingAsync(id)
+        };
+
+        return View(vm);
     }
 
+    [RoleAuthorize(IdentitySeeder.AdminRole)]
     public async Task<IActionResult> Create()
     {
         await PopulateGenresDropDownAsync();
         return View();
     }
 
+    [RoleAuthorize(IdentitySeeder.AdminRole)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create([Bind("Name,GenreId")] Movie movie)
@@ -86,20 +88,21 @@ public class MovieController : Controller
             return View(movie);
         }
 
-        _db.Movies.Add(movie);
-        await _db.SaveChangesAsync();
+        await _movieService.CreateAsync(movie);
         return RedirectToAction(nameof(Index));
     }
 
+    [RoleAuthorize(IdentitySeeder.AdminRole)]
     public async Task<IActionResult> Edit(int id)
     {
-        var movie = await _db.Movies.FindAsync(id);
+        var movie = await _movieService.GetByIdAsync(id);
         if (movie is null) return NotFound();
 
         await PopulateGenresDropDownAsync(movie.GenreId);
         return View(movie);
     }
 
+    [RoleAuthorize(IdentitySeeder.AdminRole)]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, [Bind("Id,Name,GenreId")] Movie movie)
@@ -112,33 +115,27 @@ public class MovieController : Controller
             return View(movie);
         }
 
-        _db.Update(movie);
-        await _db.SaveChangesAsync();
+        // Seuls les champs du formulaire sont modifiés : IsAvailable garde sa valeur en base.
+        if (!await _movieService.UpdateAsync(id, movie.Name, movie.GenreId))
+            return NotFound();
+
         return RedirectToAction(nameof(Index));
     }
 
+    [RoleAuthorize(IdentitySeeder.AdminRole)]
     public async Task<IActionResult> Delete(int id)
     {
-        var movie = await _db.Movies
-            .AsNoTracking()
-            .Include(m => m.Genre)
-            .FirstOrDefaultAsync(m => m.Id == id);
-
+        var movie = await _movieService.GetByIdAsync(id);
         if (movie is null) return NotFound();
         return View(movie);
     }
 
+    [RoleAuthorize(IdentitySeeder.AdminRole)]
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int id)
     {
-        var movie = await _db.Movies.FindAsync(id);
-        if (movie is not null)
-        {
-            _db.Movies.Remove(movie);
-            await _db.SaveChangesAsync();
-        }
-
+        await _movieService.DeleteAsync(id);
         return RedirectToAction(nameof(Index));
     }
 }
