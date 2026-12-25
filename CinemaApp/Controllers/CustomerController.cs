@@ -28,7 +28,7 @@ public class CustomerController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create(Customer c)
+    public async Task<IActionResult> Create([Bind("Name,Email,MembershipTypeId")] Customer c)
     {
         if (!ModelState.IsValid)
         {

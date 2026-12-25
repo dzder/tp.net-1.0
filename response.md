@@ -86,3 +86,83 @@ Dans un contexte dédié, `AppIdentityDbContext : IdentityDbContext<ApplicationU
 - **Inconvénient :** il n'y a ni clé étrangère, ni jointure, ni transaction simple entre `ApplicationUser` et `Customer`. `ApplicationUser.CustomerId` est donc une simple référence logique, dont l'application doit garantir la cohérence (voir Q8).
 
 **Alternative :** mettre Identity dans `RentalDbContext` permettrait une vraie clé étrangère vers `Customer` et une seule transaction à l'inscription, mais couplerait l'authentification au métier.
+
+## Q7. Pourquoi `UseAuthentication()` avant `UseAuthorization()` ?
+
+Les middlewares s'exécutent dans l'ordre où ils sont déclarés :
+
+- **`UseAuthentication`** lit le cookie et remplit `HttpContext.User` (qui est l'utilisateur ?).
+- **`UseAuthorization`** vérifie ensuite si cet utilisateur a le droit d'accéder à la page (`[Authorize]`, rôles).
+
+**Si on les inverse**, l'autorisation s'exécute alors que `HttpContext.User` est encore anonyme. Un utilisateur pourtant connecté est donc renvoyé vers la page de connexion à chaque page protégée. Il n'y a aucune erreur à la compilation ni au démarrage.
+
+
+## Q8. Que se passe-t-il si la seconde écriture échoue ?
+
+L'utilisateur est enregistré dans `CinemaIdentityDb`, puis le client dans `CinemaRentalDb`. Ce sont deux `SaveChanges` sur deux bases, sans transaction commune : si le second échoue, le premier **n'est pas annulé**. Dans ma première version, l'utilisateur voyait une page d'erreur alors que son compte existait. Il ne pouvait plus se réinscrire (email déjà pris) et n'avait pas de client (`CustomerId` null).
+
+Il y a même une troisième écriture : `CustomerId` dans `ApplicationUser`. Si elle seule échoue, le client existe mais aucun compte ne pointe vers lui.
+
+### Stratégie 1 : compensation
+
+Si la création du client échoue, on supprime l'utilisateur (`UserManager.DeleteAsync`) et on demande de recommencer.
+
+- **Avantage :** simple à comprendre ; après une compensation réussie, il n'y a pas de compte sans client.
+- **Inconvénients :** la compensation peut échouer elle aussi, ou ne jamais s'exécuter si l'application s'arrête entre les deux écritures. De plus, une panne de la base de location empêche toute inscription.
+
+### Stratégie 2 : création paresseuse
+
+Un compte sans client est un état normal : le client est créé au plus tard à la première location.
+
+- **Avantages :** rien à annuler ; l'inscription ne dépend pas de la base de location ; un échec est réparé à l'appel suivant.
+- **Inconvénients :** `CustomerId` peut être null, et la création doit être **idempotente** pour ne pas créer de doublon.
+
+### Choix : la création paresseuse
+
+Elle est plus robuste, car elle reste correcte même si l'application s'arrête entre deux écritures. `CustomerService.GetOrCreateForUserAsync(user)` :
+
+1. renvoie `user.CustomerId` s'il est déjà renseigné ;
+2. sinon, cherche un client par `Customer.UserId` ;
+3. sinon, crée le client ;
+4. enregistre `CustomerId` dans l'utilisateur.
+
+L'**index unique sur `Customer.UserId`** garantit au plus un client par compte. Si deux requêtes créent le client en même temps, la base refuse la seconde, qui relit alors le client existant.
+
+La méthode est appelée à deux endroits :
+
+- **À l'inscription**, pour que le client existe tout de suite dans le cas normal (scénario III.3). Un échec est journalisé, sans bloquer l'inscription.
+- **À la location** (`Rental/Louer`), pour rattraper un échec précédent. L'utilisateur loue pour son propre compte : l'action ne reçoit aucun `customerId`.
+
+`ApplicationUser.FullName` a été ajouté pour conserver le nom saisi, nécessaire si le client est créé plus tard. Migrations : `AddFullNameToUser` et `AddUserIdToCustomer`.
+
+### Vérification
+
+| Cas provoqué | Résultat |
+|---|---|
+| Base de location inaccessible pendant l'inscription | Compte créé, `CustomerId` null, erreur journalisée |
+| Première location de ce compte, base rétablie | Client créé avec le bon nom, location enregistrée |
+| Client créé mais `CustomerId` non enregistré | Client retrouvé par `UserId`, pas de doublon |
+| Client créé en même temps par une autre transaction | Doublon refusé par l'index, client existant réutilisé |
+
+## Ce qui n'a pas marché et comment je l'ai résolu
+
+### `PendingModelChangesWarning` après le passage à `AddIdentity`
+
+**Contexte :** pour gérer les comptes dans un `AccountController` MVC, j'ai remplacé `AddDefaultIdentity` par `AddIdentity`, afin de ne plus exposer les pages Razor par défaut (`/Identity/Account/Register` permettait de s'inscrire sans ville).
+
+**Problème :** `dotnet ef database update` échouait, alors que je n'avais pas modifié les entités :
+
+> `PendingModelChangesWarning: The model for context 'AppIdentityDbContext' has pending changes.`
+
+**Cause :** `AddDefaultIdentity` fixe `Stores.MaxLengthForKeys` à 128, ce qui limite la longueur de certaines colonnes clés des tables `AspNet*`. `AddIdentity` ne le fait pas : le modèle ne correspondait donc plus à la migration `InitialIdentity`.
+
+**Solution :** remettre cette valeur dans `Program.cs`, sans nouvelle migration :
+
+**Vérification :** `dotnet ef migrations has-pending-model-changes --context AppIdentityDbContext` répond « No changes have been made to the model since the last migration. »
+
+### Création du `Customer` à l'inscription
+
+**Problème :** ma première version, `CustomerRepository.CreateCustomerForUser()`, ne compilait pas : elle utilisait `UserId` et `City`, qui n'existent pas dans `Customer`, et n'était pas déclarée dans `ICustomerRepository`. Elle appelait aussi `SaveChangesAsync` dans le repository, ce qui contredit la Q2.
+
+**Solution :** la création passe par le service, `CustomerService.GetOrCreateForUserAsync(user)` (nom, email, abonnement Standard), qui enregistre aussi l'Id dans `ApplicationUser.CustomerId`. `UserId` a finalement été ajouté à `Customer`, avec une migration, pour éviter les doublons (voir Q8). La ville reste dans `ApplicationUser`.
+

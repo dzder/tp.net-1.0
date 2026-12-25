@@ -12,6 +12,11 @@ public class Customer
     [EmailAddress]
     public string? Email { get; set; }
 
+    // Référence logique vers ApplicationUser (base Identity). Unique : au plus un client par compte (cf. Q8).
+    // Null pour un client créé sans compte.
+    [StringLength(450)]
+    public string? UserId { get; set; }
+
     public int MembershipTypeId { get; set; }
     public MembershipType? MembershipType { get; set; }
     public ICollection<Rental> Rentals { get; set; } = new List<Rental>();

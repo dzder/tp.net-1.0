@@ -4,6 +4,11 @@ namespace CinemaApp.ViewModels;
 
 public class RegisterViewModel
 {
+    [Required(ErrorMessage = "Le nom est obligatoire.")]
+    [StringLength(100, ErrorMessage = "Le nom ne peut pas dépasser {1} caractères.")]
+    [Display(Name = "Nom")]
+    public string Name { get; set; } = string.Empty;
+
     [Required(ErrorMessage = "L'email est obligatoire.")]
     [EmailAddress(ErrorMessage = "L'email n'est pas valide.")]
     [Display(Name = "Email")]
