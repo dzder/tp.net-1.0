@@ -13,4 +13,8 @@ public class Movie
     public int GenreId { get; set; }
     public Genre? Genre { get; set; }
     public bool IsAvailable { get; set; } = true;
+
+    // Changé par SQL Server à chaque UPDATE. EF l'ajoute au WHERE : 0 ligne modifiée => DbUpdateConcurrencyException (cf. Q10).
+    [Timestamp]
+    public byte[]? RowVersion { get; set; }
 }

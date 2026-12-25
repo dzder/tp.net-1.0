@@ -84,7 +84,7 @@ public class MovieController : Controller
         return View(vm);
     }
 
-    // Location par l'administrateur au nom d'un client.
+    // Location par l'administrateur au nom d'un client. Un client passe par Rental/Louer.
     [RoleAuthorize(IdentitySeeder.AdminRole)]
     [HttpPost]
     [ValidateAntiForgeryToken]

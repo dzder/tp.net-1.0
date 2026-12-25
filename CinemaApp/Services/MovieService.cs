@@ -194,10 +194,12 @@ public class MovieService : IMovieService
         var movie = await _catalog.Movies.GetByIdAsync(id);
         if (movie is null) return false;
 
-        movie.Name = name;
-        movie.GenreId = genreId;
-        await _catalog.CompleteAsync();
-        return true;
+        // Une location simultanée ne gêne pas l'édition : on réessaie sans toucher à IsAvailable.
+        return await _catalog.CompleteWithRetryAsync(() =>
+        {
+            movie.Name = name;
+            movie.GenreId = genreId;
+        });
     }
 
     public async Task DeleteAsync(int id)
@@ -205,8 +207,7 @@ public class MovieService : IMovieService
         var movie = await _catalog.Movies.GetByIdAsync(id);
         if (movie is null) return;
 
-        _catalog.Movies.Remove(movie);
-        await _catalog.CompleteAsync();
+        await _catalog.CompleteWithRetryAsync(() => _catalog.Movies.Remove(movie));
     }
 
     // Requête de base du n°4. ThenBy(Id) rend l'ordre stable entre les pages

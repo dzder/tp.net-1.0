@@ -1,9 +1,12 @@
 using CinemaApp.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace CinemaApp.Repositories;
 
 public class UnitOfWork : IUnitOfWork
 {
+    private const int MaxAttempts = 3;
+
     // Le contexte est créé et libéré par le conteneur DI (scoped) : on ne le dispose pas ici.
     private readonly ApplicationDbContext _context;
     private readonly Dictionary<Type, object> _repositories = new();
@@ -28,4 +31,25 @@ public class UnitOfWork : IUnitOfWork
     }
 
     public Task<int> CompleteAsync() => _context.SaveChangesAsync();
+
+    public async Task<bool> CompleteWithRetryAsync(Action change)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            change();
+            try
+            {
+                await _context.SaveChangesAsync();
+                return true;
+            }
+            catch (DbUpdateConcurrencyException ex) when (attempt < MaxAttempts)
+            {
+                foreach (var entry in ex.Entries)
+                {
+                    await entry.ReloadAsync();
+                    if (entry.State == EntityState.Detached) return false; // ligne supprimée
+                }
+            }
+        }
+    }
 }

@@ -182,6 +182,18 @@ Réponses observées sur `GET /Genre/Create`, réservée au rôle `Admin` :
 
 L'authentification par cookie remplace les codes 401 et 403 par une redirection 302 vers une page lisible, sauf pour les requêtes AJAX. Un visiteur non connecté est envoyé vers la connexion, car s'identifier peut suffire ; un utilisateur sans le bon rôle voit un refus, car se reconnecter avec le même compte ne changerait rien.
 
+## Q10. Deux locations simultanées du même film
+
+Résultats observés avec deux clients qui louent le même film au même instant (écritures retenues par un verrou SQL pour qu'elles se croisent) :
+
+| | Avant | Après (`RowVersion` sur `Movie`) |
+|---|---|---|
+| **Premier client** | Location créée | Location créée |
+| **Second client** | Location créée aussi | Refusé : « Ce film vient d'être loué ou modifié par quelqu'un d'autre… » |
+| **Locations en base pour ce film** | 2 | 1 |
+
+Les deux requêtes lisent `IsAvailable = true` avant que l'une des deux n'écrive, donc la vérification seule ne suffit pas. Avec `[Timestamp] RowVersion`, EF Core ajoute la version lue au `WHERE` de l'`UPDATE` : la seconde écriture ne modifie aucune ligne, EF lève `DbUpdateConcurrencyException`, et `RentalService` l'intercepte pour refuser la location.
+
 ## Ce qui n'a pas marché et comment je l'ai résolu
 
 ### `PendingModelChangesWarning` après le passage à `AddIdentity`

@@ -33,7 +33,13 @@
 {
     <p><a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@detailsUrl">Connectez-vous</a> pour louer ce film.</p>
 }
-else if (Model.Movie.IsAvailable && isAdmin)
+else if (Model.Movie.IsAvailable && !isAdmin)
+{
+    <form asp-controller="Rental" asp-action="Louer" asp-route-movieId="@Model.Movie.Id" method="post" class="mb-4">
+        <button type="submit" class="btn btn-success">Louer</button>
+    </form>
+}
+else if (Model.Movie.IsAvailable)
 {
     <form asp-action="Rent" method="post" class="row g-2 align-items-center mb-4">
         @Html.AntiForgeryToken()

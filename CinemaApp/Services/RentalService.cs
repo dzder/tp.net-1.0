@@ -32,7 +32,16 @@ public class RentalService : IRentalService
         // Deux bases distinctes => deux Unit of Work, aucune transaction commune.
         // On valide d'abord le catalogue, puis on compense si l'écriture de la location échoue.
         movie.IsAvailable = false;
-        await _catalog.CompleteAsync();
+        try
+        {
+            await _catalog.CompleteAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // Le film a changé depuis sa lecture (RowVersion différent), en général loué par quelqu'un d'autre.
+            // Pas de nouvel essai : aucune location n'est créée (cf. Q10).
+            return (false, "Ce film vient d'être loué ou modifié par quelqu'un d'autre. Vérifiez sa disponibilité avant de réessayer.");
+        }
 
         try
         {
@@ -48,8 +57,7 @@ public class RentalService : IRentalService
         catch (Exception ex)
         {
             // Compensation : restaurer la disponibilité si l'enregistrement de la location échoue
-            movie.IsAvailable = true;
-            await _catalog.CompleteAsync();
+            await _catalog.CompleteWithRetryAsync(() => movie.IsAvailable = true);
             return (false, $"Erreur lors de la location : {ex.Message}");
         }
     }
