@@ -10,7 +10,7 @@ public interface ICustomerService
     Task CreateAsync(Customer customer);
 
     /// <summary>
-    /// Id du client lié au compte ; le client est créé s'il n'existe pas encore.
+    /// Id du client lié au compte. À défaut, rattache l'unique client sans compte ayant le même email, sinon en crée un.
     /// Idempotent : peut être rappelé après un échec sans créer de doublon (cf. Q8).
     /// </summary>
     Task<int> GetOrCreateForUserAsync(ApplicationUser user);

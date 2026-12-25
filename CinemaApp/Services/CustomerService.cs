@@ -38,12 +38,36 @@ public class CustomerService : ICustomerService
             return linkedId;
 
         // Le client peut déjà exister si un appel précédent a échoué avant d'enregistrer CustomerId.
-        var customerId = await FindIdByUserAsync(user.Id) ?? await CreateForUserAsync(user);
+        var customerId = await FindIdByUserAsync(user.Id)
+            ?? await LinkByEmailAsync(user)
+            ?? await CreateForUserAsync(user);
 
         // Si cette écriture échoue, rien n'est perdu : le prochain appel retrouvera le client par UserId.
         user.CustomerId = customerId;
         await _userManager.UpdateAsync(user);
         return customerId;
+    }
+
+    // Client ajouté par l'administrateur avant l'inscription : on le rattache au compte au lieu d'en créer un second.
+    // Limite : l'email n'est pas confirmé (RequireConfirmedAccount = false), donc rien ne prouve qu'il appartient à l'inscrit.
+    private async Task<int?> LinkByEmailAsync(ApplicationUser user)
+    {
+        if (string.IsNullOrWhiteSpace(user.Email)) return null;
+
+        var matches = await _rental.Customers.Query()
+            .Where(c => c.UserId == null && c.Email == user.Email)
+            .Select(c => c.Id)
+            .Take(2)
+            .ToListAsync();
+        // L'email n'est pas unique : si plusieurs clients correspondent, on ne choisit pas au hasard.
+        if (matches.Count != 1) return null;
+
+        var customer = await _rental.Customers.GetByIdAsync(matches[0]);
+        if (customer is null) return null;
+
+        customer.UserId = user.Id; // nom et abonnement choisis par l'administrateur : conservés
+        await _rental.CompleteAsync();
+        return customer.Id;
     }
 
     private async Task<int> CreateForUserAsync(ApplicationUser user)
