@@ -50,7 +50,7 @@ public class RentalController : Controller
         var user = await _userManager.GetUserAsync(User);
         if (user is null) return Challenge();
 
-        // CustomerId null : compte sans client (ex. l'administrateur), donc sans location.
+        // CustomerId null : compte sans client (ex. un administrateur qui n'a jamais loué), donc sans location.
         var rentals = user.CustomerId is int customerId
             ? await _rentalService.GetRentalHistoryAsync(customerId)
             : new List<RentalHistoryItemVm>();

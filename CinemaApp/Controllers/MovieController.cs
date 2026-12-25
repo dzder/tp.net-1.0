@@ -12,21 +12,15 @@ public class MovieController : Controller
 {
     private readonly IMovieService _movieService;
     private readonly IGenreService _genreService;
-    private readonly ICustomerService _customerService;
-    private readonly IRentalService _rentalService;
     private readonly ReviewService _reviewService;
 
     public MovieController(
         IMovieService movieService,
         IGenreService genreService,
-        ICustomerService customerService,
-        IRentalService rentalService,
         ReviewService reviewService)
     {
         _movieService = movieService;
         _genreService = genreService;
-        _customerService = customerService;
-        _rentalService = rentalService;
         _reviewService = reviewService;
     }
 
@@ -66,36 +60,14 @@ public class MovieController : Controller
         var movie = await _movieService.GetByIdAsync(id);
         if (movie is null) return NotFound();
 
-        // Seul l'administrateur choisit un client : la liste n'est chargée que pour lui.
-        var customers = User.IsInRole(IdentitySeeder.AdminRole)
-            ? await _customerService.GetAllWithMembershipAsync()
-            : new List<Customer>();
-
         var vm = new MovieDetailsViewModel
         {
             Movie = movie,
             Reviews = await _reviewService.GetByMovieAsync(id),
-            AverageRating = await _reviewService.GetAverageRatingAsync(id),
-            Customers = customers
-                .Select(c => new SelectListItem { Text = c.Name, Value = c.Id.ToString() })
-                .ToList()
+            AverageRating = await _reviewService.GetAverageRatingAsync(id)
         };
 
         return View(vm);
-    }
-
-    // Location par l'administrateur au nom d'un client. Un client passe par Rental/Louer.
-    [RoleAuthorize(IdentitySeeder.AdminRole)]
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Rent(int movieId, int customerId)
-    {
-        var (success, errorMessage) = await _rentalService.RentMovieAsync(movieId, customerId);
-        if (!success)
-        {
-            TempData["RentalError"] = errorMessage;
-        }
-        return RedirectToAction(nameof(Details), new { id = movieId });
     }
 
     [RoleAuthorize(IdentitySeeder.AdminRole)]
