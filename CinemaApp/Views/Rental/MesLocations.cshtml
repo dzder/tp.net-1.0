@@ -22,6 +22,7 @@ else
             <tr>
                 <th>Film</th>
                 <th>Date de location</th>
+                <th></th>
             </tr>
         </thead>
         <tbody>
@@ -30,6 +31,7 @@ else
                 <tr>
                     <td>@rental.MovieName</td>
                     <td>@DateTime.SpecifyKind(rental.RentedAt, DateTimeKind.Utc).ToLocalTime().ToString("g")</td>
+                    <td><a asp-action="Details" asp-route-id="@rental.RentalId">Détails</a></td>
                 </tr>
             }
         </tbody>

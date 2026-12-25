@@ -56,4 +56,15 @@ public class RentalController : Controller
             : new List<RentalHistoryItemVm>();
         return View(rentals);
     }
+
+    // GET /Rental/Details/5 : 404 si la location n'existe pas ou appartient à un autre client (cf. Q11).
+    public async Task<IActionResult> Details(int id)
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user is null) return Challenge();
+        if (user.CustomerId is not int customerId) return NotFound();
+
+        var rental = await _rentalService.GetRentalDetailsAsync(id, customerId);
+        return rental is null ? NotFound() : View(rental);
+    }
 }

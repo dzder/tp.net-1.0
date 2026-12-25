@@ -140,4 +140,23 @@ public class RentalService : IRentalService
             })
             .ToList();
     }
+
+    public async Task<RentalHistoryItemVm?> GetRentalDetailsAsync(int rentalId, int customerId)
+    {
+        // Le propriétaire fait partie du filtre : connaître l'id d'une location ne suffit pas pour la lire.
+        var rental = await _rental.Rentals.Query()
+            .Where(r => r.Id == rentalId)
+            .Where(r => r.CustomerId == customerId)
+            .FirstOrDefaultAsync();
+        if (rental is null) return null;
+
+        var movie = await _catalog.Movies.GetByIdAsync(rental.MovieId);
+        return new RentalHistoryItemVm
+        {
+            RentalId = rental.Id,
+            MovieId = rental.MovieId,
+            MovieName = movie?.Name ?? "Film supprimé",
+            RentedAt = rental.RentedAt
+        };
+    }
 }
