@@ -66,6 +66,12 @@ builder.Services.AddScoped<IRentalService, RentalService>();
 
 var app = builder.Build();
 
+// Seed des rôles et de l'administrateur. Un scope est nécessaire : UserManager et RoleManager sont scoped.
+using (var scope = app.Services.CreateScope())
+{
+    await IdentitySeeder.SeedAsync(scope.ServiceProvider, app.Configuration, app.Logger);
+}
+
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {

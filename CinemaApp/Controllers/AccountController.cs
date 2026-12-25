@@ -1,3 +1,4 @@
+using CinemaApp.Data;
 using CinemaApp.Models;
 using CinemaApp.Services;
 using CinemaApp.ViewModels;
@@ -47,6 +48,8 @@ public class AccountController : Controller
                 ModelState.AddModelError(string.Empty, error.Description);
             return View(vm);
         }
+
+        await _userManager.AddToRoleAsync(user, IdentitySeeder.CustomerRole);
 
         // Le client est dans une autre base : un échec ici n'annule pas l'inscription.
         // Le client sera créé à la première location (cf. Q8).

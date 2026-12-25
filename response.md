@@ -144,6 +144,30 @@ La méthode est appelée à deux endroits :
 | Client créé mais `CustomerId` non enregistré | Client retrouvé par `UserId`, pas de doublon |
 | Client créé en même temps par une autre transaction | Doublon refusé par l'index, client existant réutilisé |
 
+## II.3 Rôles et compte administrateur
+
+`Data/IdentitySeeder.cs`, appelé dans `Program.cs` après `builder.Build()`, crée au démarrage les rôles `Admin` et `Customer`, puis le compte administrateur, seulement s'ils sont absents.
+
+**Pourquoi pas `HasData` comme au TP3 ?** Le hachage du mot de passe serait écrit dans une migration versionnée. Le seed passe donc par `RoleManager` et `UserManager`, qui hachent le mot de passe et appliquent la politique définie dans `Program.cs`.
+
+**Lecture du mot de passe :** l'email n'est pas secret et se trouve dans `appsettings.json` (`Admin:Email`). Le mot de passe vient uniquement d'une variable d'environnement :
+
+```csharp
+var password = Environment.GetEnvironmentVariable("CINEMA_ADMIN_PASSWORD");
+```
+
+On la définit dans le terminal avant le premier lancement :
+
+```powershell
+$env:CINEMA_ADMIN_PASSWORD = "<mot de passe>"
+dotnet run
+```
+
+- **Variable absente :** les rôles sont créés, un avertissement est journalisé et l'application démarre sans compte administrateur.
+- **Compte déjà présent :** rien n'est modifié ; la variable n'est plus nécessaire.
+
+**Rôle `Customer` :** `AccountController.Register` l'attribue à chaque nouvel inscrit avec `AddToRoleAsync`, avant de le connecter, pour que le cookie contienne déjà le rôle.
+
 ## Ce qui n'a pas marché et comment je l'ai résolu
 
 ### `PendingModelChangesWarning` après le passage à `AddIdentity`
