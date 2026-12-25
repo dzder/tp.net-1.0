@@ -138,10 +138,6 @@ public class MovieService : IMovieService
         return await ToListItems(query).ToListAsync();
     }
 
-    // 8. Un genre n'est supprimable que s'il ne contient aucun film
-    public async Task<bool> CanDeleteGenreAsync(int genreId)
-        => !await _catalog.Movies.Query().AnyAsync(m => m.GenreId == genreId);
-
     // ── CRUD utilisé par les contrôleurs ─────────────────────────────────────
 
     public async Task<PagedResult<Movie>> GetPagedAsync(string? sortOrder, int pageNumber, int pageSize)

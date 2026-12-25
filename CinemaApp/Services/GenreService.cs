@@ -7,12 +7,10 @@ namespace CinemaApp.Services;
 public class GenreService : IGenreService
 {
     private readonly IUnitOfWork _catalog;   // ApplicationDbContext (CinemaDb)
-    private readonly IMovieService _movieService;
 
-    public GenreService(IUnitOfWork catalog, IMovieService movieService)
+    public GenreService(IUnitOfWork catalog)
     {
         _catalog = catalog;
-        _movieService = movieService;
     }
 
     public async Task<IReadOnlyList<Genre>> GetAllAsync()
@@ -39,9 +37,12 @@ public class GenreService : IGenreService
         return true;
     }
 
+    public async Task<bool> CanDeleteGenreAsync(int genreId)
+        => !await _catalog.Movies.Query().AnyAsync(m => m.GenreId == genreId);
+
     public async Task<bool> DeleteAsync(int id)
     {
-        if (!await _movieService.CanDeleteGenreAsync(id)) return false;
+        if (!await CanDeleteGenreAsync(id)) return false;
 
         var genre = await GetByIdAsync(id);
         if (genre is null) return true; // déjà supprimé

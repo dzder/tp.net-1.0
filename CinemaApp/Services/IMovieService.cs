@@ -31,9 +31,6 @@ public interface IMovieService
     /// <summary>7. Recherche avec filtres optionnels composés dynamiquement.</summary>
     Task<IReadOnlyList<MovieListItemVm>> SearchAsync(string? keyword, int? genreId, bool onlyAvailable);
 
-    /// <summary>8. Vrai uniquement si le genre ne contient aucun film.</summary>
-    Task<bool> CanDeleteGenreAsync(int genreId);
-
     // ── CRUD utilisé par les contrôleurs ─────────────────────────────────────
 
     /// <summary>Catalogue paginé. sortOrder : name_desc, genre, genre_desc, sinon nom croissant.</summary>
